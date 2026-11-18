@@ -51,16 +51,13 @@ summary(df_clean |> select(price, carat, depth, table))
 
 ```{r}
 df_clean$cut <- factor(df_clean$cut, 
-                       levels = c("Fair", "Good", "Very Good", "Premium", "Ideal"), 
-                       ordered = TRUE)
+                       levels = c("Fair", "Good", "Very Good", "Premium", "Ideal"), ordered = FALSE)
 
 df_clean$color <- factor(df_clean$color, 
-                         levels = c("J", "I", "H", "G", "F", "E", "D"), 
-                         ordered = TRUE)
+                         levels = c("J", "I", "H", "G", "F", "E", "D"), ordered = FALSE)
 
 df_clean$clarity <- factor(df_clean$clarity, 
-                           levels = c("I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF"), 
-                           ordered = TRUE)
+                           levels = c("I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF"), ordered = FALSE)
 ```
 
 ```{r}
@@ -182,14 +179,12 @@ ggpairs(pairplot_data, columns=c("price", "carat", "table", "x", "y", "z"),
 summary(lm(price ~ x + y + z, data=df_clean))
 ```
 
-
 ```{r}
 multi_model <- lm(price ~ carat + depth + table + cut + color + clarity + x + y + z, data = df_clean)
 
 # View the detailed results
 summary(multi_model)
 ```
-
 
 ```{r}
 multi_model <- lm(log(price) ~ carat + depth + table + cut + color + clarity, data = df_clean)
@@ -198,7 +193,8 @@ multi_model <- lm(log(price) ~ carat + depth + table + cut + color + clarity, da
 summary(multi_model)
 ```
 
-
 ```{r}
 carat_model <- lm(log(price) ~ carat, data = df_clean)
+
+summary(carat_model)
 ```
