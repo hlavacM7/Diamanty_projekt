@@ -14,59 +14,38 @@ format:
       source: true
 ---
 
+
 ```{r}
-#| filename: 'Načtení knihoven'
-#| warning: false
-#| message: false
+
+
+# Načtení potřebných knihoven
 library(tidyverse)
-library(car)      
-library(broom)    
-library(knitr)    
-library(ggplot2)
-library(gridExtra)
-library(corrplot)
-library(GGally)
+library(car)      # Pro VIF (multikolinearita) a testy
+library(broom)    # Pro hezké výstupy modelů
+library(knitr)    # Pro přehledné tabulky
 ```
 
 ```{r}
-df <- read.csv("Diamonds_Prices2022.csv")
-df$X <- NULL
-
+diamonds_raw <- read.csv("Diamonds_Prices2022.csv")
 
 # Základní kontrola a čištění dat (odstranění rozměrů x, y, z rovných 0)
-df_clean <- df %>% 
-  filter(x > 0 & y > 0 & z > 0, y < 20 & z < 20)
+diamonds_clean <- diamonds_raw |>
+  filter(x > 0, y > 0, z > 0)
 
 # Kontrola rozměrů po vyčištění
-cat("Původní počet řádků:", nrow(df), "\n")
-cat("Počet řádků po vyčištění:", nrow(df_clean), "\n")
+cat("Původní počet řádků:", nrow(diamonds_raw), "\n")
+cat("Počet řádků po vyčištění:", nrow(diamonds_clean), "\n")
 ```
 
 ```{r}
 
-str(df_clean)
+str(diamonds_clean)
 
-summary(df_clean |> select(price, carat, depth, table))
+summary(diamonds_clean |> select(price, carat, depth, table))
 ```
 
 ```{r}
-df_clean$cut <- factor(df_clean$cut, 
-                       levels = c("Fair", "Good", "Very Good", "Premium", "Ideal"), ordered = FALSE)
-
-df_clean$color <- factor(df_clean$color, 
-                         levels = c("J", "I", "H", "G", "F", "E", "D"), ordered = FALSE)
-
-df_clean$clarity <- factor(df_clean$clarity, 
-                           levels = c("I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF"), ordered = FALSE)
-```
-
-```{r}
-str(df_clean)
-summary(df_clean)
-```
-
-```{r}
-ggplot(df_clean, aes(x = carat, y = price, color = cut)) +
+ggplot(diamonds_clean, aes(x = carat, y = price, color = cut)) +
   geom_point(alpha = 0.2, size = 1) +
   geom_smooth(method = "loess", se = FALSE, color = "black") +
   theme_minimal() +
@@ -79,122 +58,3 @@ ggplot(df_clean, aes(x = carat, y = price, color = cut)) +
   )
 ```
 
-```{r}
-# Histogram ceny
-ggplot(df_clean, aes(x = price)) +
-  geom_histogram(bins = 50, fill = "steelblue", color = "white") +
-  theme_minimal() +
-  labs(title = "Distribuce ceny", x = "Cena ($)", y = "Počet")
-```
-
-```{r}
-# Carat vs Price
-ggplot(df_clean, aes(x = carat, y = price)) +
-  geom_point(alpha = 0.2, color = "dodgerblue4") +
-  geom_smooth(method = "loess", color = "red") +
-  theme_minimal() +
-  labs(title = "Závislost ceny na váze", x = "Váha", y = "Cena ($)")
-
-# log 
-ggplot(df_clean, aes(x = log(carat), y = log(price))) +
-  geom_point(alpha = 0.2, color = "forestgreen") +
-  geom_smooth(method = "lm", color = "red") +
-  theme_minimal() +
-  labs(title = "Log-Log vztah: Karáty vs Cena", x = "log(Karáty)", y = "log(Cena)")
-```
-
-```{r}
-#boxplot
-ggplot(df_clean, aes(x = cut, y = price, fill = cut)) +
-  geom_boxplot(alpha = 0.5) +
-  theme_minimal() +
-  theme(axis.text = element_text(size = 14, face = "bold"), legend.position = "none") +
-  labs(title = "Cena podle kvality řezu (Cut)", x = "Kvalita řezu", y = "Cena ($)")
-```
-
-```{r}
-ggplot(data=df_clean, aes(x = color, y = price, fill = color)) +
-  geom_boxplot(alpha = 0.5) +
-  theme_minimal() +
-  theme(axis.text = element_text(size = 14, face = "bold"), legend.position = "none") +
-  labs(title = "Cena podle stupně zabarvení (Color)", x = "Stupeň zabarvení", y = "Cena ($)")
-```
-
-- **D, E, F (Bezbarvé / Colorless):** Úplně čiré, průzračné kameny. Jsou nejvzácnější a nejdražší.
-
-- **G, H, I, J (Téměř bezbarvé / Near Colorless):** Mají velmi slabý nádech do žluta, který je ale pro laika, a často i bez lupy, prakticky nepostřehnutelný (zvlášť po zasazení do šperku).
-
-Proč jsou ale kameny s horším stupňem zabarvení dražší? Zkusme si to ukázat na dalším grafu.
-
-```{r}
-ggplot(df_clean, aes(x = color, y = carat, fill = color)) +
-  geom_boxplot(alpha = 0.5) +
-  theme_minimal() +
-  theme(axis.text = element_text(size = 14, face = "bold"), legend.position = "none") +
-  labs(title = "Váha podle zabarvení", x = "Stupeň zabarvení", y = "Váha diamantu (Carat)")
-```
-
-Dále se podíváme na cenu diamantu, podle stupně čistoty.
-
-```{r}
-ggplot(data=df_clean, aes(x = clarity, y = price, fill = clarity)) +
-  geom_boxplot(alpha = 0.5) +
-  theme_minimal() + 
-  theme(axis.text = element_text(size = 14, face = "bold"), legend.position = "none") +
-  labs(title = "Cena podle čirosti (Clarity)", x = "Stupeň čirosti", y = "Cena ($)")
-```
-
-- **I1 (Included 1)** – Inkluze jsou natolik výrazné, že jsou často **viditelné i pouhým okem** a mohou snižovat průhlednost nebo lesk kamene.
-
-- **SI1, SI2 (Slightly Included)** – Obsahují drobné inkluze, které jsou snadno viditelné pod 10× zvětšením (lupou), ale pro laika bývají **pouhým okem neviditelné**.
-
-- **VS1, VS2 (Very Slightly Included)** – Obsahují velmi drobné vady, které jsou pod **lupou** **obtížně viditelné**.
-
-- **VVS1, VVS2 (Very Very Slightly Included)** – Obsahují extrémně titěrné inkluze, které pod lupou **hledá i zkušený gemolog jen velmi těžko**.
-
-- **IF (Internally Flawless)** – Zcela **čisté uvnitř** – při 10× zvětšení nemají žádné vnitřní vady (mohou mít jen nepatrné stopy na povrchu).
-
-```{r}
-num_vars <- df_clean %>% select(carat, depth, table, price, x, y, z)
-cor_matrix <- cor(num_vars)
-
-# Vykreslení korelačního diagramu
-corrplot(cor_matrix, method = "color", type = "upper", 
-         addCoef.col = "black", tl.col = "black", tl.srt = 45,
-         number.cex = 0.7, col = colorRampPalette(c("steelblue", "lightblue", "white", "orange", "red"))(200), title = "Korelační matice numerických proměnných", mar = c(0,0,1,0))
-```
-
-```{r}
-pairplot_data <- df_clean |> sample_n(1000) |> select(price, carat, clarity, table, x, y, z)
-ggpairs(pairplot_data, columns=c("price", "carat", "table", "x", "y", "z"),
-        upper = list(continuous = wrap("points", alpha = 0.2, size = 0.6, color = "navy")),
-        lower = list(continuous = wrap("points", alpha = 0.2, size = 0.6, color = "navy")),
-        diag = list(continuous = wrap("densityDiag", alpha = 0.3, color = "steelblue"))) +
-  theme_minimal() +
-  theme(strip.text = element_text(size = 14, face = "bold"), axis.text = element_text(size = 9)) + 
-  labs(title = "Pairplot numerických proměnných")
-```
-
-```{r}
-summary(lm(price ~ x + y + z, data=df_clean))
-```
-
-```{r}
-multi_model <- lm(price ~ carat + depth + table + cut + color + clarity + x + y + z, data = df_clean)
-
-# View the detailed results
-summary(multi_model)
-```
-
-```{r}
-multi_model <- lm(log(price) ~ carat + depth + table + cut + color + clarity, data = df_clean)
-
-# View the detailed results
-summary(multi_model)
-```
-
-```{r}
-carat_model <- lm(log(price) ~ carat, data = df_clean)
-
-summary(carat_model)
-```
