@@ -43,13 +43,6 @@ cat("Počet řádků po vyčištění:", nrow(df_clean), "\n")
 ```
 
 ```{r}
-
-str(df_clean)
-
-summary(df_clean |> select(price, carat, depth, table))
-```
-
-```{r}
 df_clean$cut <- factor(df_clean$cut, 
                        levels = c("Fair", "Good", "Very Good", "Premium", "Ideal"), 
                        ordered = TRUE)
@@ -66,10 +59,11 @@ df_clean$clarity <- factor(df_clean$clarity,
 ```{r}
 str(df_clean)
 summary(df_clean)
+eda_data <- df_clean |> sample_n(5000)
 ```
 
 ```{r}
-ggplot(df_clean, aes(x = carat, y = price, color = cut)) +
+ggplot(eda_data, aes(x = carat, y = price, color = cut)) +
   geom_point(alpha = 0.2, size = 1) +
   geom_smooth(method = "loess", se = FALSE, color = "black") +
   theme_minimal() +
@@ -92,14 +86,14 @@ ggplot(df_clean, aes(x = price)) +
 
 ```{r}
 # Carat vs Price
-ggplot(df_clean, aes(x = carat, y = price)) +
+ggplot(eda_data, aes(x = carat, y = price)) +
   geom_point(alpha = 0.2, color = "dodgerblue4") +
   geom_smooth(method = "loess", color = "red") +
   theme_minimal() +
   labs(title = "Závislost ceny na váze", x = "Váha", y = "Cena ($)")
 
 # log 
-ggplot(df_clean, aes(x = log(carat), y = log(price))) +
+ggplot(eda_data, aes(x = log(carat), y = log(price))) +
   geom_point(alpha = 0.2, color = "forestgreen") +
   geom_smooth(method = "lm", color = "red") +
   theme_minimal() +
