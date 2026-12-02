@@ -182,14 +182,12 @@ ggpairs(pairplot_data, columns=c("price", "carat", "table", "x", "y", "z"),
 summary(lm(price ~ x + y + z, data=df_clean))
 ```
 
-
 ```{r}
 multi_model <- lm(price ~ carat + depth + table + cut + color + clarity + x + y + z, data = df_clean)
 
 # View the detailed results
 summary(multi_model)
 ```
-
 
 ```{r}
 multi_model <- lm(log(price) ~ carat + depth + table + cut + color + clarity, data = df_clean)
@@ -198,19 +196,16 @@ multi_model <- lm(log(price) ~ carat + depth + table + cut + color + clarity, da
 summary(multi_model)
 ```
 
-
 ```{r}
 carat_model <- lm(log(price) ~ carat, data = df_clean)
 summary(carat_model)
 ```
 
-
-
 Z explorativní analýzy vyplynuly tři klíčové poznatky pro stavbu modelu:
 
-1. **Nelinearita a šikmost:** Vztah mezi `carat` a `price` je silně nelineární (exponenciální) a rozdělení ceny je výrazně zešikmené doprava. Naopak graf `log(carat)` vs. `log(price)` vykazuje téměř ideální lineární závislost.
-2. **Multikolinearita:** Korelační matice ukázala extrémní korelaci ($r > 0{,}95$) mezi hmotností (`carat`) a rozměry kamene (`x`, `y`, `z`). Zahrnutí rozměrů spolu s karáty do jednoho modelu způsobí silnou multikolinearitu.
-3. **Konfuzní efekt (Simpsonův paradox):** V EDA se zdálo, že diamanty s horší barvou (J) jsou dražší než bezbarvé (D). Ukázalo se však, že je to způsobeno jejich vyšší průměrnou hmotností. Vícerozměrná regrese nám umožní izolovat čistý vliv každé z vlastností **4C** (*Carat, Cut, Color, Clarity*) při konstantních ostatních parametrech.
+1.  **Nelinearita a šikmost:** Vztah mezi `carat` a `price` je silně nelineární (exponenciální) a rozdělení ceny je výrazně zešikmené doprava. Naopak graf `log(carat)` vs. `log(price)` vykazuje téměř ideální lineární závislost.
+2.  **Multikolinearita:** Korelační matice ukázala extrémní korelaci ($r > 0{,}95$) mezi hmotností (`carat`) a rozměry kamene (`x`, `y`, `z`). Zahrnutí rozměrů spolu s karáty do jednoho modelu způsobí silnou multikolinearitu.
+3.  **Konfuzní efekt (Simpsonův paradox):** V EDA se zdálo, že diamanty s horší barvou (J) jsou dražší než bezbarvé (D). Ukázalo se však, že je to způsobeno jejich vyšší průměrnou hmotností. Vícerozměrná regrese nám umožní izolovat čistý vliv každé z vlastností **4C** (*Carat, Cut, Color, Clarity*) při konstantních ostatních parametrech.
 
 Pro přehlednou interpretaci regresních koeficientů vůči referenční (nejnižší) kategorii převedeme uspořádané faktory na klasické faktory se zachováním pořadí úrovní.
 
@@ -277,9 +272,9 @@ kable(porovnani, digits = 4, caption = "Porovnání kandidátních regresních m
 
 Jako **nejlepší model** proto na základě principu parsimonie (úspornosti) a vysoké vysvětlující schopnosti volíme **Model 3 (`m3_log_4c`)**.
 
----
+------------------------------------------------------------------------
 
-## Inferencia a predikce (pro nejlepší model)
+## Inference a predikce (pro nejlepší model)
 
 ### Významnost proměnných a interpretace koeficientů
 
@@ -347,7 +342,7 @@ ggplot(plot_df, aes(x = carat, y = fit_usd)) +
   geom_point(data = obs_subset, aes(x = carat, y = price), alpha = 0.25, color = "gray40", size = 1) +
   geom_ribbon(aes(ymin = pi_low_usd, ymax = pi_high_usd, fill = "95% Predikční interval"), alpha = 0.2) +
   geom_ribbon(aes(ymin = ci_low_usd, ymax = ci_high_usd, fill = "95% Pás spolehlivosti"), alpha = 0.6) +
-  geom_line(color = "darkred", linewidth = 1) +
+  geom_line(color = "dark green", linewidth = 0.8) +
   scale_fill_manual(values = c("95% Predikční interval" = "steelblue", "95% Pás spolehlivosti" = "firebrick")) +
   scale_y_continuous(labels = function(x) paste0(format(round(x), big.mark = " ", trim = TRUE), " $")) +
   theme_minimal(base_size = 14) +
@@ -358,6 +353,34 @@ ggplot(plot_df, aes(x = carat, y = fit_usd)) +
   labs(
     title = "Predikce ceny podle hmotnosti (Carat)",
     subtitle = "Profil: Cut = Ideal, Color = G, Clarity = VS2",
+    x = "Hmotnost (karáty)",
+    y = "Cena (USD)",
+    fill = NULL
+  )
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 4.5
+#| warning: false
+
+# Detailní pohled na šířku pásu spolehlivosti kolem 2.0 ct
+ggplot(plot_df, aes(x = carat, y = fit_usd)) +
+  geom_point(data = obs_subset, aes(x = carat, y = price), alpha = 0.25, color = "gray40", size = 1) +
+  geom_ribbon(aes(ymin = pi_low_usd, ymax = pi_high_usd, fill = "95% Predikční interval"), alpha = 0.15) +
+  geom_ribbon(aes(ymin = ci_low_usd, ymax = ci_high_usd, fill = "95% Pás spolehlivosti"), alpha = 0.65) +
+  geom_line(color = "darkgreen", linewidth = 0.8) +
+  coord_cartesian(xlim = c(1, 1.2), ylim = c(5000, 8000)) +
+  scale_fill_manual(values = c("95% Predikční interval" = "steelblue", "95% Pás spolehlivosti" = "firebrick")) +
+  scale_y_continuous(labels = function(x) paste0(format(round(x), big.mark = " ", trim = TRUE), " $")) +
+  theme_minimal(base_size = 13) +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(face = "bold")
+  ) +
+  labs(
+    title = "Detail pásu spolehlivosti (zoom)",
+    subtitle = "Přiblíženo na oblast kolem 2,0 ct (Cut = Ideal, Color = G, Clarity = VS2)",
     x = "Hmotnost (karáty)",
     y = "Cena (USD)",
     fill = NULL
@@ -450,7 +473,7 @@ cat("95% interval spolehlivosti pro průměrnou cenu:", round(p_ci[2], 0), "až"
 cat("95% predikční interval pro konkrétní diamant:", round(p_pi[2], 0), "až", round(p_pi[3], 0), "USD\n")
 ```
 
----
+------------------------------------------------------------------------
 
 ## Ověření předpokladů modelu
 
@@ -487,12 +510,12 @@ ncvTest(m3_log_4c)
 
 **Komentář k ověření předpokladů Modelu 3:**
 
-1. **Linearita (*Residuals vs Fitted*):** Červená vyhlazená křivka se drží velmi blízko nuly napříč celým rozsahem predikovaných hodnot. Oproti netransformovanému modelu log-log transformace velmi dobře zachytila tvar závislosti (jen u extrémně velkých diamantů nad ~3 karáty je patrná mírná odchylka).
-2. **Homoskedasticita (*Scale-Location* a `ncvTest`):** Rozptyl reziduí je v grafu vizuálně poměrně stabilní, nicméně `ncvTest` formálně zamítá nulovou hypotézu konstantního rozptylu ($p < 0{,}001$). Při velikosti vzorku přes 53 000 pozorování však formální testy odhalí i minimální, prakticky zanedbatelné odchylky. Pro zcela přísnou inferenci by bylo vhodné použít robustní směrodatné chyby (např. Whiteův odhad HC3).
-3. **Normalita reziduí (*Q-Q Residuals*):** Střední část rozdělení leží přesně na diagonále, v krajních chvostech jsou patrné těžší konce (odlehlá pozorování). Vzhledem k obrovskému rozsahu souboru ($n > 53\,000$) však platí **centrální limitní věta**, díky níž jsou testy hypotéz a intervaly spolehlivosti pro koeficienty asymptoticky platné i při mírné odchylce od normality. (Pozn.: Shapiro-Wilkův test nelze použít, je omezen na $n \le 5000$.)
-4. **Vlivná pozorování (*Residuals vs Leverage*):** Žádné pozorování nepřekračuje hranici Cookovy vzdálenosti $0{,}5$ ani $1{,}0$, v datech tedy nejsou extrémně vlivné body, které by deformovaly regresní přímku.
+1.  **Linearita (*Residuals vs Fitted*):** Červená vyhlazená křivka se drží velmi blízko nuly napříč celým rozsahem predikovaných hodnot. Oproti netransformovanému modelu log-log transformace velmi dobře zachytila tvar závislosti (jen u extrémně velkých diamantů nad \~3 karáty je patrná mírná odchylka).
+2.  **Homoskedasticita (*Scale-Location* a `ncvTest`):** Rozptyl reziduí je v grafu vizuálně poměrně stabilní, nicméně `ncvTest` formálně zamítá nulovou hypotézu konstantního rozptylu ($p < 0{,}001$). Při velikosti vzorku přes 53 000 pozorování však formální testy odhalí i minimální, prakticky zanedbatelné odchylky. Pro zcela přísnou inferenci by bylo vhodné použít robustní směrodatné chyby (např. Whiteův odhad HC3).
+3.  **Normalita reziduí (*Q-Q Residuals*):** Střední část rozdělení leží přesně na diagonále, v krajních chvostech jsou patrné těžší konce (odlehlá pozorování). Vzhledem k obrovskému rozsahu souboru ($n > 53\,000$) však platí **centrální limitní věta**, díky níž jsou testy hypotéz a intervaly spolehlivosti pro koeficienty asymptoticky platné i při mírné odchylce od normality. (Pozn.: Shapiro-Wilkův test nelze použít, je omezen na $n \le 5000$.)
+4.  **Vlivná pozorování (*Residuals vs Leverage*):** Žádné pozorování nepřekračuje hranici Cookovy vzdálenosti $0{,}5$ ani $1{,}0$, v datech tedy nejsou extrémně vlivné body, které by deformovaly regresní přímku.
 
----
+------------------------------------------------------------------------
 
 ## Závěr
 
