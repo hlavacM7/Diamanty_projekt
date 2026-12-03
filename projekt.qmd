@@ -354,7 +354,7 @@ ggplot(plot_df, aes(x = carat, y = fit_usd)) +
     plot.title = element_text(face = "bold")
   ) +
   labs(
-    title = "Detail pásu spolehlivosti (zoom)",
+    title = "Detail pásu spolehlivosti",
     subtitle = "Přiblíženo na oblast kolem 1.1 karátů (Cut = Ideal, Color = G, Clarity = VS2)",
     x = "Hmotnost (karáty)",
     y = "Cena (USD)",
