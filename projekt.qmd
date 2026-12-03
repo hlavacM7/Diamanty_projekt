@@ -28,12 +28,14 @@ library(corrplot)
 library(GGally)
 ```
 
+# EDA
+
 ```{r}
+#| filename: 'Načtení dat a odtranění nesmyslných hodnot'
 df <- read.csv("Diamonds_Prices2022.csv")
 df$X <- NULL
 
 
-# Základní kontrola a čištění dat (odstranění rozměrů x, y, z rovných 0)
 df_clean <- df %>% 
   filter(x > 0 & y > 0 & z > 0, y < 20 & z < 20)
 
@@ -43,26 +45,31 @@ cat("Počet řádků po vyčištění:", nrow(df_clean), "\n")
 ```
 
 ```{r}
+#| filename: 'Převedení kategorických proměnných na faktory'
 df_clean$cut <- factor(df_clean$cut, 
                        levels = c("Fair", "Good", "Very Good", "Premium", "Ideal"), 
-                       ordered = TRUE)
+                       ordered = FALSE)
 
 df_clean$color <- factor(df_clean$color, 
                          levels = c("J", "I", "H", "G", "F", "E", "D"), 
-                         ordered = TRUE)
+                         ordered = FALSE)
 
 df_clean$clarity <- factor(df_clean$clarity, 
                            levels = c("I1", "SI2", "SI1", "VS2", "VS1", "VVS2", "VVS1", "IF"), 
-                           ordered = TRUE)
+                           ordered = FALSE)
 ```
 
 ```{r}
+#| filename: 'finální kontrola a samplování (kvůli renderingu)'
 str(df_clean)
 summary(df_clean)
 eda_data <- df_clean |> sample_n(5000)
 ```
 
+## EDA numerických proměnných
+
 ```{r}
+#| filename: 'Cena ~ Hmotnost'
 ggplot(eda_data, aes(x = carat, y = price, color = cut)) +
   geom_point(alpha = 0.2, size = 1) +
   geom_smooth(method = "loess", se = FALSE, color = "black") +
@@ -74,10 +81,16 @@ ggplot(eda_data, aes(x = carat, y = price, color = cut)) +
     y = "Cena (USD)",
     color = "Brus (cut)"
   )
+
+ggplot(eda_data, aes(x = carat, y = price)) +
+  geom_point(alpha = 0.2, color = "dodgerblue4") +
+  geom_smooth(method = "loess", color = "red") +
+  theme_minimal() +
+  labs(title = "Závislost ceny na váze", x = "Váha", y = "Cena ($)")
 ```
 
 ```{r}
-# Histogram ceny
+#| filename: 'Histogram ceny'
 ggplot(df_clean, aes(x = price)) +
   geom_histogram(bins = 50, fill = "steelblue", color = "white") +
   theme_minimal() +
@@ -85,14 +98,7 @@ ggplot(df_clean, aes(x = price)) +
 ```
 
 ```{r}
-# Carat vs Price
-ggplot(eda_data, aes(x = carat, y = price)) +
-  geom_point(alpha = 0.2, color = "dodgerblue4") +
-  geom_smooth(method = "loess", color = "red") +
-  theme_minimal() +
-  labs(title = "Závislost ceny na váze", x = "Váha", y = "Cena ($)")
-
-# log 
+#| filename: 'Log-Log Cena ~ hmotnost'
 ggplot(eda_data, aes(x = log(carat), y = log(price))) +
   geom_point(alpha = 0.2, color = "forestgreen") +
   geom_smooth(method = "lm", color = "red") +
@@ -100,8 +106,10 @@ ggplot(eda_data, aes(x = log(carat), y = log(price))) +
   labs(title = "Log-Log vztah: Karáty vs Cena", x = "log(Karáty)", y = "log(Cena)")
 ```
 
+## EDA kategorických proměnných
+
 ```{r}
-#boxplot
+#| filename: 'Cena ~ kvalita řezu'
 ggplot(df_clean, aes(x = cut, y = price, fill = cut)) +
   geom_boxplot(alpha = 0.5) +
   theme_minimal() +
@@ -110,6 +118,7 @@ ggplot(df_clean, aes(x = cut, y = price, fill = cut)) +
 ```
 
 ```{r}
+#| filename: 'Cena ~ stupeň zabarvení'
 ggplot(data=df_clean, aes(x = color, y = price, fill = color)) +
   geom_boxplot(alpha = 0.5) +
   theme_minimal() +
@@ -124,6 +133,7 @@ ggplot(data=df_clean, aes(x = color, y = price, fill = color)) +
 Proč jsou ale kameny s horším stupňem zabarvení dražší? Zkusme si to ukázat na dalším grafu.
 
 ```{r}
+#| filename: 'Hmotnost ~ zabarvení'
 ggplot(df_clean, aes(x = color, y = carat, fill = color)) +
   geom_boxplot(alpha = 0.5) +
   theme_minimal() +
@@ -131,9 +141,10 @@ ggplot(df_clean, aes(x = color, y = carat, fill = color)) +
   labs(title = "Váha podle zabarvení", x = "Stupeň zabarvení", y = "Váha diamantu (Carat)")
 ```
 
-Dále se podíváme na cenu diamantu, podle stupně čistoty.
+Dále se podíváme na cenu diamantu, podle stupně čirosti.
 
 ```{r}
+#| filename: 'Cena ~ čirost'
 ggplot(data=df_clean, aes(x = clarity, y = price, fill = clarity)) +
   geom_boxplot(alpha = 0.5) +
   theme_minimal() + 
@@ -151,7 +162,10 @@ ggplot(data=df_clean, aes(x = clarity, y = price, fill = clarity)) +
 
 - **IF (Internally Flawless)** – Zcela **čisté uvnitř** – při 10× zvětšení nemají žádné vnitřní vady (mohou mít jen nepatrné stopy na povrchu).
 
+## EDA - overall pohled na dataset
+
 ```{r}
+#| filename: 'Korelační matice'
 num_vars <- df_clean %>% select(carat, depth, table, price, x, y, z)
 cor_matrix <- cor(num_vars)
 
@@ -162,6 +176,7 @@ corrplot(cor_matrix, method = "color", type = "upper",
 ```
 
 ```{r}
+#| filename: 'Pairplot všech proměnných'
 pairplot_data <- df_clean |> sample_n(1000) |> select(price, carat, clarity, table, x, y, z)
 ggpairs(pairplot_data, columns=c("price", "carat", "table", "x", "y", "z"),
         upper = list(continuous = wrap("points", alpha = 0.2, size = 0.6, color = "navy")),
@@ -172,47 +187,13 @@ ggpairs(pairplot_data, columns=c("price", "carat", "table", "x", "y", "z"),
   labs(title = "Pairplot numerických proměnných")
 ```
 
-```{r}
-summary(lm(price ~ x + y + z, data=df_clean))
-```
-
-```{r}
-multi_model <- lm(price ~ carat + depth + table + cut + color + clarity + x + y + z, data = df_clean)
-
-# View the detailed results
-summary(multi_model)
-```
-
-```{r}
-multi_model <- lm(log(price) ~ carat + depth + table + cut + color + clarity, data = df_clean)
-
-# View the detailed results
-summary(multi_model)
-```
-
-```{r}
-carat_model <- lm(log(price) ~ carat, data = df_clean)
-summary(carat_model)
-```
-
 Z explorativní analýzy vyplynuly tři klíčové poznatky pro stavbu modelu:
 
 1.  **Nelinearita a šikmost:** Vztah mezi `carat` a `price` je silně nelineární (exponenciální) a rozdělení ceny je výrazně zešikmené doprava. Naopak graf `log(carat)` vs. `log(price)` vykazuje téměř ideální lineární závislost.
 2.  **Multikolinearita:** Korelační matice ukázala extrémní korelaci ($r > 0{,}95$) mezi hmotností (`carat`) a rozměry kamene (`x`, `y`, `z`). Zahrnutí rozměrů spolu s karáty do jednoho modelu způsobí silnou multikolinearitu.
 3.  **Konfuzní efekt (Simpsonův paradox):** V EDA se zdálo, že diamanty s horší barvou (J) jsou dražší než bezbarvé (D). Ukázalo se však, že je to způsobeno jejich vyšší průměrnou hmotností. Vícerozměrná regrese nám umožní izolovat čistý vliv každé z vlastností **4C** (*Carat, Cut, Color, Clarity*) při konstantních ostatních parametrech.
 
-Pro přehlednou interpretaci regresních koeficientů vůči referenční (nejnižší) kategorii převedeme uspořádané faktory na klasické faktory se zachováním pořadí úrovní.
-
-```{r}
-df_model <- df_clean %>%
-  mutate(
-    cut = factor(cut, ordered = FALSE),
-    color = factor(color, ordered = FALSE),
-    clarity = factor(clarity, ordered = FALSE)
-  )
-```
-
-### Odhad kandidátních modelů
+# Odhad kandidátních modelů
 
 Postupně odhadneme pět lineárních regresních modelů:
 
@@ -223,14 +204,14 @@ Postupně odhadneme pět lineárních regresních modelů:
 - **Model 5 (`m5_log_int`):** Log-log model s interakcí mezi `log(carat)` a `clarity` (ověřujeme, zda se cenová prémie za čistotu mění s velikostí diamantu).
 
 ```{r}
-m1_lin        <- lm(price ~ carat + depth + table + cut + color + clarity + x + y + z, data = df_model)
-m2_log_simple <- lm(log(price) ~ log(carat), data = df_model)
-m3_log_4c     <- lm(log(price) ~ log(carat) + cut + color + clarity, data = df_model)
-m4_log_full   <- lm(log(price) ~ log(carat) + cut + color + clarity + depth + table, data = df_model)
-m5_log_int    <- lm(log(price) ~ log(carat) * clarity + cut + color, data = df_model)
+m1_lin <- lm(price ~ carat + depth + table + cut + color + clarity + x + y + z, data = df_clean)
+m2_log_simple <- lm(log(price) ~ log(carat), data = df_clean)
+m3_log_4c <- lm(log(price) ~ log(carat) + cut + color + clarity, data = df_clean)
+m4_log_full <- lm(log(price) ~ log(carat) + cut + color + clarity + depth + table, data = df_clean)
+m5_log_int <- lm(log(price) ~ log(carat) * clarity + cut + color, data = df_clean)
 ```
 
-### Porovnání modelů
+## Porovnání modelů
 
 Modely porovnáme pomocí upraveného koeficientu determinace ($R^2_{adj}$), informačních kritérií (**AIC**, **BIC** – pozn.: AIC/BIC lze přímo srovnávat pouze mezi modely se stejnou transformací cílové proměnné, tedy mezi Modely 2–5) a chyby predikce **RMSE** převedené zpět na původní škálu v USD.
 
@@ -238,7 +219,7 @@ Modely porovnáme pomocí upraveného koeficientu determinace ($R^2_{adj}$), inf
 # Funkce pro výpočet RMSE v USD (u log modelů se zpětnou transformací exp)
 calc_rmse_usd <- function(model, is_log = TRUE) {
   preds <- if (is_log) exp(predict(model)) else predict(model)
-  sqrt(mean((df_model$price - preds)^2))
+  sqrt(mean((df_clean$price - preds)^2))
 }
 
 porovnani <- tibble(
@@ -264,23 +245,23 @@ kable(porovnani, digits = 4, caption = "Porovnání kandidátních regresních m
 - **Model 3 (`m3_log_4c`)** přináší dramatické zlepšení: vysvětluje přes **98,2 % variability** ceny ($R^2_{adj} \approx 0{,}983$) a výrazně snižuje chybu RMSE i AIC/BIC.
 - **Model 4** a **Model 5** sice mírně snižují AIC (díky obrovskému počtu pozorování $n > 53\,000$ vyjde statisticky významný téměř jakýkoliv parametr), ale z praktického hlediska zlepšují $R^2_{adj}$ jen o desetiny promile na úkor zbytečné složitosti a horší interpretovatelnosti.
 
-Jako **nejlepší model** proto na základě principu parsimonie (úspornosti) a vysoké vysvětlující schopnosti volíme **Model 3 (`m3_log_4c`)**.
+Jako **nejlepší model** proto na základě úspornosti a vysoké vysvětlující schopnosti volíme **Model 3 (`m3_log_4c`)**.
 
 ------------------------------------------------------------------------
 
-## Inference a predikce (pro nejlepší model)
+# Inference a predikce (pro nejlepší model)
 
-### Významnost proměnných a interpretace koeficientů
+## Významnost proměnných a interpretace koeficientů
 
 Pro otestování celkové statistické významnosti kategoriálních proměnných použijeme F-test (ANOVA tabulka typu II z balíčku `car`) a následně si zobrazíme odhady koeficientů spolu s jejich 95% intervaly spolehlivosti.
 
 ```{r}
-# Celková významnost proměnných v modelu
+#| filename: 'Celková významnost proměnných v modelu'
 Anova(m3_log_4c, type = "II")
 ```
 
 ```{r}
-# Přehled koeficientů, p-hodnot a 95% intervalů spolehlivosti
+#| filename: 'Přehled koeficientů, p-hodnot a 95% intervalů spolehlivosti'
 coef_table <- tidy(m3_log_4c, conf.int = TRUE) %>%
   mutate(
     # Přibližná procentuální změna ceny (pro faktory přesně: (exp(beta) - 1) * 100)
@@ -297,11 +278,12 @@ kable(coef_table %>% select(term, estimate, std.error, conf.low, conf.high, p.va
 - **Elasticita ceny vůči hmotnosti (`log(carat)`):** Koeficient je přibližně $1{,}88$. To znamená, že při nárůstu hmotnosti diamantu o **1 %** vzroste jeho cena v průměru o **1,88 %** (při stejném brusu, barvě a čistotě). Cena tedy roste rychleji než hmotnost.
 - **Vyřešení paradoxu z EDA:** Jakmile kontrolujeme hmotnost diamantu, koeficienty pro `color` i `clarity` jsou striktně rostoucí. Například bezbarvý diamant (`colorD`) je při stejné váze, brusu a čistotě o desítky procent dražší než diamant s barvou `J`.
 
-### Intervaly spolehlivosti, pás spolehlivosti a predikční intervaly
+## Intervaly spolehlivosti, pás spolehlivosti a predikční intervaly
 
 Vykreslíme **95% pás spolehlivosti** (nejistota odhadu *průměrné* ceny) a **95% predikční interval** (rozmezí, ve kterém se s 95% pravděpodobností bude pohybovat cena *konkrétního* nového diamantu). Pro hmotnost (`carat`) zafixujeme kvalitu na typický diamant (`cut = "Ideal"`, `color = "G"`, `clarity = "VS2"`).
 
 ```{r}
+#| filename: 'Konstrukce CB a PB'
 #| fig-width: 8
 #| fig-height: 5
 #| warning: false
@@ -309,9 +291,9 @@ Vykreslíme **95% pás spolehlivosti** (nejistota odhadu *průměrné* ceny) a *
 # Vytvoření mřížky hodnot pro predikci
 grid_data <- tibble(
   carat = seq(0.25, 2.5, length.out = 200),
-  cut = factor("Ideal", levels = levels(df_model$cut)),
-  color = factor("G", levels = levels(df_model$color)),
-  clarity = factor("VS2", levels = levels(df_model$clarity))
+  cut = factor("Ideal", levels = levels(df_clean$cut)),
+  color = factor("G", levels = levels(df_clean$color)),
+  clarity = factor("VS2", levels = levels(df_clean$clarity))
 )
 
 # Výpočet pásů spolehlivosti (confidence) a predikčních intervalů (prediction)
@@ -328,7 +310,7 @@ plot_df <- grid_data %>%
   )
 
 # Skutečná pozorování odpovídající zafixované kategorii
-obs_subset <- df_model %>%
+obs_subset <- df_clean %>%
   filter(cut == "Ideal", color == "G", clarity == "VS2", carat <= 2.5)
 
 # Graf na původní škále (USD)
@@ -354,11 +336,10 @@ ggplot(plot_df, aes(x = carat, y = fit_usd)) +
 ```
 
 ```{r}
+#| filename: 'Detailní pohledy na CB a PB'
 #| fig-width: 8
 #| fig-height: 4.5
 #| warning: false
-
-# Detailní pohled na šířku pásu spolehlivosti kolem 2.0 ct
 ggplot(plot_df, aes(x = carat, y = fit_usd)) +
   geom_point(data = obs_subset, aes(x = carat, y = price), alpha = 0.25, color = "gray40", size = 1) +
   geom_ribbon(aes(ymin = pi_low_usd, ymax = pi_high_usd, fill = "95% Predikční interval"), alpha = 0.15) +
@@ -374,7 +355,7 @@ ggplot(plot_df, aes(x = carat, y = fit_usd)) +
   ) +
   labs(
     title = "Detail pásu spolehlivosti (zoom)",
-    subtitle = "Přiblíženo na oblast kolem 2,0 ct (Cut = Ideal, Color = G, Clarity = VS2)",
+    subtitle = "Přiblíženo na oblast kolem 1.1 karátů (Cut = Ideal, Color = G, Clarity = VS2)",
     x = "Hmotnost (karáty)",
     y = "Cena (USD)",
     fill = NULL
@@ -389,13 +370,13 @@ Pro zbývající kategoriální proměnné (`cut`, `color`, `clarity`) vykreslí
 #| warning: false
 
 plot_cat_single <- function(var_name, title_text, x_label) {
-  lvls <- levels(df_model[[var_name]])
+  lvls <- levels(df_clean[[var_name]])
   
   new_data <- data.frame(
     carat = rep(1.0, length(lvls)),
-    cut = factor(rep("Ideal", length(lvls)), levels = levels(df_model$cut)),
-    color = factor(rep("G", length(lvls)), levels = levels(df_model$color)),
-    clarity = factor(rep("VS2", length(lvls)), levels = levels(df_model$clarity))
+    cut = factor(rep("Ideal", length(lvls)), levels = levels(df_clean$cut)),
+    color = factor(rep("G", length(lvls)), levels = levels(df_clean$color)),
+    clarity = factor(rep("VS2", length(lvls)), levels = levels(df_clean$clarity))
   )
   new_data[[var_name]] <- factor(lvls, levels = lvls)
   
@@ -447,16 +428,16 @@ plot_cat_single("color", "Predikce ceny podle stupně zabarvení (Color)", "Stup
 plot_cat_single("clarity", "Predikce ceny podle stupně čistoty (Clarity)", "Stupeň čistoty")
 ```
 
-### Příklad bodové a intervalové predikce
+## Příklad bodové a intervalové predikce
 
 Ukážeme si konkrétní predikci pro 1karátový diamant (`carat = 1.0`, `cut = "Ideal"`, `color = "G"`, `clarity = "VS2"`):
 
 ```{r}
 novy_diamant <- tibble(
   carat = 1.0,
-  cut = factor("Ideal", levels = levels(df_model$cut)),
-  color = factor("G", levels = levels(df_model$color)),
-  clarity = factor("VS2", levels = levels(df_model$clarity))
+  cut = factor("Ideal", levels = levels(df_clean$cut)),
+  color = factor("G", levels = levels(df_clean$color)),
+  clarity = factor("VS2", levels = levels(df_clean$clarity))
 )
 
 p_ci <- exp(predict(m3_log_4c, newdata = novy_diamant, interval = "confidence"))
@@ -469,11 +450,11 @@ cat("95% predikční interval pro konkrétní diamant:", round(p_pi[2], 0), "až
 
 ------------------------------------------------------------------------
 
-## Ověření předpokladů modelu
+# Ověření předpokladů modelu
 
 Aby byly t-testy, F-testy a intervaly spolehlivosti platné, musíme ověřit předpoklady klasického lineárního regresního modelu: **linearitu, homoskedasticitu, normalitu reziduí, absenci multikolinearity a vlivných pozorování**.
 
-### 1. Multikolinearita (VIF)
+## Multikolinearita (VIF)
 
 Porovnáme faktor inflace rozptylu (VIF) u původního Modelu 1 (s rozměry `x, y, z`) a našeho vybraného Modelu 3.
 
@@ -487,14 +468,13 @@ vif(m3_log_4c)
 
 U Modelu 1 dosahují hodnoty VIF (resp. $GVIF^{1/(2\cdot Df)}$) u `carat` a `x, y, z` extrémních hodnot (nad 10 až 20), což potvrzuje závažnou multikolinearitu. U **Modelu 3** jsou všechny upravené hodnoty VIF blízké 1 (výrazně pod prahem 5), multikolinearita je tedy **úspěšně odstraněna**.
 
-### 2. Grafická diagnostika reziduí (Linearita, Homoskedasticita, Normalita, Vlivná pozorování)
+## Grafická diagnostika reziduí (Linearita, Homoskedasticita, Normalita, Vlivná pozorování)
 
 ```{r}
 #| fig-height: 8
 #| fig-width: 10
 par(mfrow = c(2, 2))
 plot(m3_log_4c, pch = 20, col = rgb(0, 0, 0, 0.1))
-par(mfrow = c(1, 1))
 ```
 
 ```{r}
@@ -511,7 +491,7 @@ ncvTest(m3_log_4c)
 
 ------------------------------------------------------------------------
 
-## Závěr
+# Závěr
 
 Analýza datového souboru *Diamonds Prices 2022* byla úspěšná – podařilo se sestavit úsporný, dobře interpretovatelný a vysoce přesný regresní model.
 
