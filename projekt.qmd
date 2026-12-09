@@ -1,8 +1,8 @@
 ---
-title: "Projekt Diamanty"
-subtitle: "Projekt"
-author: "MH"
-date: "2026-09-16"
+title: "Projekt M5120 - Lineární statistické modely"
+subtitle: "Diamanty"
+author: "Matyáš Hlaváč, Tomáš Chalupa, Ivan Kulich, Tomáš Kožušek"
+date: "2026-12-08"
 format: 
   html: 
     page-layout: full
